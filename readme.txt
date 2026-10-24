@@ -4,7 +4,7 @@ Tags: woocommerce, product feed, comparison shopping, export
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.9.41
+Stable tag: 1.9.42
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,21 +16,32 @@ Feed per Trovaprezzi ti permette di esportare i prodotti del tuo negozio WooComm
 
 Dal pannello di WordPress colleghi il negozio, scegli quali prodotti esportare e ottieni l'URL del feed da comunicare a Trovaprezzi. Il servizio genera e ospita i file TXT e XML, così puoi occuparti delle offerte da proporre senza costruire un esportatore personalizzato o compilare fogli di calcolo.
 
-= Costi del plugin e del servizio PRT =
+= Due piani da 9 € al mese =
 
-Il plugin si scarica e si installa gratuitamente da WordPress.org. Per generare e ospitare il feed è necessario attivare il servizio PRT a pagamento.
+Il plugin si scarica e si installa gratuitamente da WordPress.org. La generazione, la trasmissione e gli aggiornamenti del feed richiedono il servizio PRT. Puoi scegliere fra due piani.
 
-* Prova gratuita di 14 giorni alla prima attivazione del servizio.
-* Dopo la prova, canone di 15,00 € al mese con 500 click inclusi per ogni ciclo mensile.
-* Oltre i 500 click del ciclo, costo aggiuntivo di 0,03 € per ogni click eccedente conteggiato dal servizio.
-* Rinnovo automatico mensile fino a disdetta, gestibile dalla sezione Abbonamento del plugin.
-* Importi espressi in euro. IVA non applicata.
+Trasmissione e aggiornamenti feed — 9,00 € al mese, senza CPC.
 
-Esempio di un ciclo mensile dopo la prova, con 700 click conteggiati. Il totale è 21,00 €, composto da 15,00 € di canone e 6,00 € per i 200 click oltre soglia. Fino a 500 click il costo del ciclo è 15,00 €.
+* Generazione, hosting e aggiornamenti dei feed TXT e XML.
+* Il feed usa le configurazioni già salvate e continua ad aggiornarsi.
+* Nessun costo per click. La modifica delle configurazioni, l'assistente e l'accesso alle statistiche non sono inclusi.
 
-Il servizio comprende la generazione e l'hosting dei feed TXT e XML con le regole configurate nel plugin. Scaricare o attivare il plugin in WordPress non avvia automaticamente un pagamento. L'abbonamento si attiva con la procedura dedicata, che mostra il riepilogo dei costi prima della conferma.
+Feed, configurazioni e statistiche — 9,00 € al mese più CPC.
 
-Questi costi riguardano il servizio PRT. Gli eventuali costi richiesti direttamente da Trovaprezzi per la visibilità delle offerte sono separati e non sono inclusi nell'abbonamento PRT.
+* Tutte le funzioni di trasmissione e aggiornamento del feed.
+* Modifica di filtri, regole e configurazioni, con assistente in italiano.
+* Statistiche dei click per giorno e dei prodotti più visitati.
+* 300 click inclusi per ogni ciclo mensile. Oltre questa soglia, 0,03 € per ogni click aggiuntivo conteggiato dal servizio.
+
+Esempio dopo la prova, con 500 click in un ciclo mensile. Il piano solo feed costa 9,00 €. Il piano completo costa 15,00 €, cioè 9,00 € di canone più 6,00 € per i 200 click oltre i 300 inclusi.
+
+Per i negozi idonei alla prima attivazione è disponibile una prova gratuita di 14 giorni. I click della prova non vengono addebitati. Rinnovo automatico mensile fino a disdetta, disponibile dalla sezione Abbonamento. Importi in euro, IVA non applicata.
+
+La scelta del piano e il riepilogo dei costi sono mostrati prima dell'attivazione. Puoi cambiare piano dalla sezione Abbonamento. Passando al piano solo feed non maturi nuovi CPC, mentre gli eventuali click già maturati con il piano completo restano conteggiati nel ciclo corrente. Le configurazioni salvate continuano a essere usate per aggiornare il feed.
+
+Scaricare o attivare il plugin in WordPress non avvia automaticamente un pagamento. Gli eventuali costi richiesti direttamente da Trovaprezzi per la visibilità delle offerte sono separati e non sono inclusi nell'abbonamento PRT.
+
+Le funzioni di personalizzazione descritte di seguito sono disponibili con il piano che include configurazioni e statistiche.
 
 = Un catalogo pronto da condividere =
 
@@ -139,8 +150,8 @@ Informativa sulla privacy e condizioni del servizio:
 2. Installa il plugin dalla directory WordPress oppure carica la cartella del plugin in `/wp-content/plugins/`.
 3. Attiva il plugin dalla schermata `Plugin` di WordPress.
 4. Apri `Feed per Trovaprezzi` dal menu di amministrazione e collega il negozio.
-5. Completa i dati di fatturazione e attiva l'abbonamento PRT per la generazione del feed.
-6. Configura e conferma le regole, verifica il feed generato e comunica il suo URL a Trovaprezzi.
+5. Completa i dati di fatturazione, scegli il piano e conferma il riepilogo dei costi per attivare il servizio PRT.
+6. Se hai scelto il piano completo, configura e conferma le regole. Verifica il feed generato e comunica il suo URL a Trovaprezzi.
 
 == Frequently Asked Questions ==
 
@@ -150,7 +161,11 @@ Serve a esportare i prodotti WooCommerce in un feed da fornire a Trovaprezzi. Pu
 
 = Quanto costa il plugin? =
 
-Il download del plugin è gratuito. La generazione e l'hosting del feed richiedono il servizio PRT, con 14 giorni di prova alla prima attivazione. Dopo la prova il canone è 15,00 € al mese con 500 click inclusi per ciclo. Ogni click oltre i 500 costa 0,03 € in più. IVA non applicata. Il rinnovo è mensile e automatico fino a disdetta. Gli eventuali costi di Trovaprezzi sono separati.
+Il download è gratuito. Il servizio offre il piano Trasmissione e aggiornamenti feed a 9,00 € al mese senza CPC, oppure il piano Feed, configurazioni e statistiche a 9,00 € al mese con 300 click inclusi per ciclo e 0,03 € per ogni click aggiuntivo. IVA non applicata. La prima attivazione idonea prevede 14 giorni di prova gratuita, senza addebiti per i click della prova. Rinnovo mensile automatico fino a disdetta. Gli eventuali costi di Trovaprezzi sono separati.
+
+= Cosa succede alle configurazioni se scelgo il piano senza CPC? =
+
+Il feed continua a usare le configurazioni salvate e ad aggiornarsi. Per modificare le configurazioni, usare l'assistente o consultare le statistiche devi scegliere il piano completo. Passando al piano senza CPC non maturano nuovi costi per click. I click già maturati prima del cambio restano conteggiati nel ciclo corrente.
 
 = È necessario WooCommerce? =
 
@@ -162,7 +177,7 @@ No. Il plugin prepara il feed del catalogo. Per pubblicare le offerte devi avvia
 
 = Posso esportare solo alcuni prodotti o varianti? =
 
-Sì. Puoi usare regole per categoria, marca, tag, disponibilità, quantità, prezzo e varianti. Puoi anche escludere articoli in base a parole contenute nel titolo.
+Sì, con il piano che include configurazioni e statistiche. Puoi usare regole per categoria, marca, tag, disponibilità, quantità, prezzo e varianti. Puoi anche escludere articoli in base a parole contenute nel titolo.
 
 = Devo saper programmare? =
 
@@ -178,13 +193,20 @@ Il servizio genera file TXT e XML e mostra i relativi URL nel pannello del plugi
 
 = Il plugin funziona senza collegarsi a prtdev.com? =
 
-L'interfaccia e la gestione locale delle regole sono presenti in WordPress. Per generare e ospitare il feed devi collegare il negozio al servizio prtdev.com, completare i dati di fatturazione e avere un abbonamento PRT attivo.
+L'interfaccia è presente in WordPress. Per generare e ospitare il feed devi collegare il negozio al servizio prtdev.com, completare i dati di fatturazione e avere un abbonamento PRT attivo. La modifica delle regole richiede il piano con configurazioni e statistiche.
 
 = Il plugin utilizza Stripe? =
 
 Sì. Stripe viene utilizzato solo per le operazioni di pagamento e gestione dell'abbonamento avviate dal commerciante dalle pagine di amministrazione del plugin. Il plugin carica Stripe.js nell'area di amministrazione per queste operazioni. L'attivazione del plugin non avvia automaticamente un pagamento.
 
 == Changelog ==
+
+= 1.9.42 =
+
+* Aggiunta la scelta fra piano solo feed e piano con configurazioni e statistiche.
+* Aggiornato il riepilogo dei costi prima dell'attivazione e aggiunta la gestione del piano.
+* Aggiunte statistiche aggregate dei click per giorno e prodotto.
+* Mantenuti gli aggiornamenti del feed con le configurazioni salvate nel piano solo feed.
 
 = 1.9.41 =
 

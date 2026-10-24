@@ -71,6 +71,12 @@ class PRTDFT_Billing
         delete_transient(self::PROFILE_TRANSIENT_PREFIX . md5($shopId));
     }
 
+    public static function can_configure(bool $force = false): bool
+    {
+        $status = self::status($force);
+        return !empty($status['success']) && !empty($status['can_configure']);
+    }
+
     public static function is_subscription_active(bool $force = false): bool
     {
         $status = self::status($force);

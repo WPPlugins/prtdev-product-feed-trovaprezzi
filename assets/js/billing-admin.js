@@ -65,6 +65,7 @@
       if (statusBox) {
         statusBox.innerHTML = ''
           + '<p><strong>Stato:</strong> ' + statusText + '</p>'
+          + '<p><strong>Piano:</strong> ' + ((data.plan || {}).name || '-') + '</p>'
           + '<p><strong>Anagrafica fiscale completa:</strong> ' + (data.fiscal_profile_completed ? 'Si' : 'No') + '</p>'
           + '<p><strong>Periodo corrente:</strong> ' + (estimate.period_start || '-') + ' -> ' + (estimate.period_end || '-') + '</p>'
           + '<p><strong>Click ciclo:</strong> ' + (estimate.total_clicks || 0) + '</p>'
@@ -144,7 +145,8 @@
     }
 
     await openModal();
-    const data = await apiPost('create_checkout_session.php', { embedded: true });
+    const choice = selectedPlan();
+    const data = await apiPost('create_checkout_session.php', Object.assign({ embedded: true }, choice));
 
     if (!data.client_secret || !data.publishable_key) {
       throw new Error('Risposta Stripe incompleta.');
@@ -186,6 +188,29 @@
     checkoutInstance.mount('#prtdft-stripe-checkout-container');
   }
 
+  function selectedPlan() {
+    const radio = document.querySelector('input[name="prtdft_plan"]:checked');
+    const consent = document.getElementById('prtdft-plan-consent');
+    if (!radio || !consent || !consent.checked) throw new Error('Scegli il piano e conferma i relativi costi.');
+    return {plan_code: radio.value, plan_consent: true};
+  }
+
+  const changePlan = document.getElementById('prtdft-change-plan');
+  if (changePlan) changePlan.addEventListener('click', async function () {
+    const message = document.getElementById('prtdft-plan-status');
+    try {
+      const choice = selectedPlan();
+      changePlan.disabled = true;
+      message.textContent = 'Aggiornamento del piano...';
+      await apiPost('change_plan.php', Object.assign(choice, {request_id: crypto.randomUUID()}));
+      message.textContent = 'Piano aggiornato. Ricaricamento...';
+      window.location.reload();
+    } catch (e) {
+      message.textContent = e.message;
+      changePlan.disabled = false;
+    }
+  });
+
   if (fiscalForm) {
     fiscalForm.addEventListener('submit', async function (event) {
       event.preventDefault();
@@ -206,11 +231,13 @@
   if (checkoutBtn) {
     checkoutBtn.addEventListener('click', async function () {
       try {
+        selectedPlan();
+        checkoutBtn.disabled = true;
         await startEmbeddedCheckout();
       } catch (e) {
         alert(e.message);
         closeModal();
-      }
+      } finally { checkoutBtn.disabled = false; }
     });
   }
 

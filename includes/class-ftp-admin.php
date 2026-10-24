@@ -1049,6 +1049,7 @@ private function remove_rules_from_existing(array $existingRules, array $removeR
 
     public function ajax_product_suggestions(): void
     {
+        if (!PRTDFT_Billing::can_configure(true)) wp_die('Le configurazioni richiedono il piano con configurazioni e statistiche.', '', ['response' => 403]);
         if (!current_user_can('manage_woocommerce')) {
             wp_send_json_error(['message' => 'Permessi insufficienti.'], 403);
         }
@@ -1186,6 +1187,7 @@ private function remove_rules_from_existing(array $existingRules, array $removeR
 
     public function ajax_local_parse_rules(): void
     {
+        if (!PRTDFT_Billing::can_configure(true)) wp_die('Le configurazioni richiedono il piano con configurazioni e statistiche.', '', ['response' => 403]);
         if (!current_user_can('manage_woocommerce')) {
             wp_send_json(['success' => false, 'message' => 'Permessi insufficienti.'], 403);
         }
@@ -1233,6 +1235,12 @@ private function remove_rules_from_existing(array $existingRules, array $removeR
     {
         $current = get_option('prtdft_settings', []);
         if (!is_array($current)) $current = [];
+        if (($current['connected'] ?? 'no') === 'yes' && !PRTDFT_Billing::can_configure(true)) {
+            foreach (['config_prompt','rules_json','ai_summary','ai_warnings_json','ai_last_result_json','utm_source'] as $key) {
+                if (array_key_exists($key, $current)) $input[$key] = $current[$key];
+                else unset($input[$key]);
+            }
+        }
 
         $apiBaseUrl = isset($input['api_base_url']) ? esc_url_raw((string)$input['api_base_url']) : ($current['api_base_url'] ?? PRTDFT_Plugin::CORRECT_API_BASE_URL);
         if ($apiBaseUrl === '' || rtrim($apiBaseUrl, '/') === 'https://www.prtdev.com/api') $apiBaseUrl = PRTDFT_Plugin::CORRECT_API_BASE_URL;
@@ -1336,6 +1344,7 @@ private function remove_rules_from_existing(array $existingRules, array $removeR
     // Legacy route kept for compatibility
     public function ai_parse_rules(): void
     {
+        if (!PRTDFT_Billing::can_configure(true)) wp_die('Le configurazioni richiedono il piano con configurazioni e statistiche.', '', ['response' => 403]);
         if (!current_user_can('manage_woocommerce')) wp_die('Permessi insufficienti.');
         check_admin_referer('prtdft_ai_parse_rules');
 
@@ -1399,6 +1408,7 @@ private function remove_rules_from_existing(array $existingRules, array $removeR
 
     public function apply_ai_rules(): void
     {
+        if (!PRTDFT_Billing::can_configure(true)) wp_die('Le configurazioni richiedono il piano con configurazioni e statistiche.', '', ['response' => 403]);
         if (!current_user_can('manage_woocommerce')) wp_die('Permessi insufficienti.');
         check_admin_referer('prtdft_apply_ai_rules');
 
@@ -1438,6 +1448,7 @@ private function remove_rules_from_existing(array $existingRules, array $removeR
 
     public function update_rules(): void
     {
+        if (!PRTDFT_Billing::can_configure(true)) wp_die('Le configurazioni richiedono il piano con configurazioni e statistiche.', '', ['response' => 403]);
         if (!current_user_can('manage_woocommerce')) wp_die('Permessi insufficienti.');
         check_admin_referer('prtdft_update_rules');
 
@@ -1505,7 +1516,7 @@ private function remove_rules_from_existing(array $existingRules, array $removeR
                         <form id="prtdft-fiscal-form">
                             <table class="form-table">
                                 <tr><th>Ragione sociale</th><td><input type="text" name="company_name" class="regular-text" value="<?php echo esc_attr((string)($profile['profile']['company_name'] ?? '')); ?>"></td></tr>
-                                <tr><th>Partita IVA</th><td><input type="text" name="vat_number" class="regular-text" placeholder="1234567890" value="<?php echo esc_attr((string)($profile['profile']['vat_number'] ?? '')); ?>"></td></tr>
+                                <tr><th>Partita IVA</th><td><input type="text" name="vat_number" class="regular-text" placeholder="11 cifre, IT facoltativo" value="<?php echo esc_attr((string)($profile['profile']['vat_number'] ?? '')); ?>"></td></tr>
                                 <tr><th>Codice fiscale</th><td><input type="text" name="tax_code" class="regular-text" value="<?php echo esc_attr((string)($profile['profile']['tax_code'] ?? '')); ?>"></td></tr>
                                 <tr><th>Indirizzo</th><td><input type="text" name="address_line1" class="regular-text" value="<?php echo esc_attr((string)($profile['profile']['address_line1'] ?? '')); ?>"></td></tr>
                                 <tr><th>CAP</th><td><input type="text" name="postcode" class="regular-text" value="<?php echo esc_attr((string)($profile['profile']['postcode'] ?? '')); ?>"></td></tr>
@@ -1526,16 +1537,7 @@ private function remove_rules_from_existing(array $existingRules, array $removeR
                     <div class="prtdft-admin-card" style="margin-top:20px;">
                         <h2 style="margin-top:0;">3. Sottoscrivi l'abbonamento</h2>
 
-                        <div style="background:#f8fafc;border:1px solid #dbeafe;border-radius:10px;padding:18px 20px;margin-bottom:20px;">
-                            <h3 style="margin-top:0;">Dettaglio abbonamento Feed per Trovaprezzi</h3>
-                            <p><strong>Prova gratuita:</strong> 14 giorni</p>
-                            <p><strong>Canone dopo la prova:</strong> 15,00 € al mese</p>
-                            <p><strong>Incluso nel canone:</strong> 500 click per ogni ciclo</p>
-                            <p><strong>Click oltre soglia:</strong> 0,03 € per click oltre i 500</p>
-                            <p><strong>Rinnovo:</strong> automatico ogni mese fino a disdetta</p>
-                            <p><strong>Disdetta:</strong> gestibile in qualsiasi momento dalla sezione abbonamento</p>
-                            <p><strong>Fatturazione:</strong> automatica, basata sui dati anagrafici inseriti</p>
-                        </div>
+                        <?php PRTDFT_Billing_Admin::render_plans($billingStatus); ?>
 
                         <div id="prtdft-subscription-status">
                             <p><strong>Stato attuale:</strong> <?php
@@ -1611,6 +1613,20 @@ private function remove_rules_from_existing(array $existingRules, array $removeR
             <?php if ($connected && !$billingNeedsFiscal && !$billingActive) : ?><div class="notice notice-warning"><p>Attiva prima l'abbonamento Stripe dalla sezione <a href="<?php echo esc_url(admin_url('admin.php?page=prtdev-product-feed-trovaprezzi-billing')); ?>">Abbonamento</a>. Il feed non verra generato finche l'abbonamento non e attivo.</p></div><?php endif; ?>
 
             <?php if ($showOnboardingOnly) { $this->render_onboarding($settings, $connected, $billingStatus, $profile); echo '</div>'; return; } ?>
+            <?php if (empty($billingStatus['can_configure'])) : ?>
+                <div class="prtdft-admin-card">
+                    <h2>Trasmissione e aggiornamenti feed</h2>
+                    <p>Il feed continua ad aggiornarsi con le configurazioni salvate. Il tuo piano non prevede nuovi costi per click.</p>
+                    <p>La modifica delle configurazioni, l'assistente e le statistiche richiedono il piano completo.</p>
+                    <?php foreach (['feed_txt_url' => 'Feed TXT', 'feed_xml_url' => 'Feed XML'] as $key => $label) : ?>
+                        <?php if (!empty($settings[$key])) : ?><p><?php echo esc_html($label); ?><br><a href="<?php echo esc_url($settings[$key]); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html($settings[$key]); ?></a></p><?php endif; ?>
+                    <?php endforeach; ?>
+                    <p>Ultima sincronizzazione <?php echo esc_html($settings['last_sync_at'] ?? ''); ?></p>
+                    <a class="button" href="<?php echo esc_url(admin_url('admin.php?page=prtdev-product-feed-trovaprezzi-billing')); ?>">Gestisci il piano</a>
+                </div>
+            </div>
+            <?php return; endif; ?>
+
 
             <div class="prtdft-admin-grid">
                 <div class="prtdft-admin-card">

@@ -16,6 +16,7 @@ class PRTDFT_Tracker
         if (!is_array($settings)) return;
         if ((string)($settings['connected'] ?? 'no') !== 'yes') return;
         if ((string)($settings['shop_id'] ?? '') === '') return;
+        if (!PRTDFT_Billing::can_configure()) return;
 
         $baseProductId = (int)get_queried_object_id();
         if ($baseProductId <= 0) return;

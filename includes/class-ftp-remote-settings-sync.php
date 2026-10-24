@@ -60,6 +60,8 @@ class PRTDFT_Remote_Settings_Sync
             return false;
         }
 
+        if (!PRTDFT_Billing::can_configure()) return false;
+
         $payloadSettings = $settings;
         unset($payloadSettings['api_token']);
 

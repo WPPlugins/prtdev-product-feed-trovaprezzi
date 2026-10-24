@@ -20,6 +20,62 @@ class PRTDFT_Billing_Admin
             'prtdev-product-feed-trovaprezzi-billing',
             [$this, 'render']
         );
+        add_submenu_page('prtdev-product-feed-trovaprezzi', 'Statistiche', 'Statistiche', 'manage_woocommerce', 'prtdev-product-feed-trovaprezzi-statistics', [$this, 'render_statistics']);
+    }
+
+    public static function render_plans(array $status, bool $active = false): void
+    {
+        $current = (string)($status['plan']['code'] ?? '');
+        ?>
+        <fieldset id="prtdft-plan-picker" style="margin:16px 0;max-width:920px;">
+            <legend><h2>Scegli il piano</h2></legend>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;">
+                <label style="display:block;border:1px solid #ccd0d4;padding:20px;background:#fff;">
+                    <input type="radio" name="prtdft_plan" value="feed" <?php checked($current !== 'complete'); ?>>
+                    Trasmissione e aggiornamenti feed
+                    <p style="font-size:24px;">9 € al mese</p>
+                    <p>Nessun costo per click. Il feed continua ad aggiornarsi usando le configurazioni salvate. Modifica delle configurazioni, assistente e statistiche non inclusi.</p>
+                </label>
+                <label style="display:block;border:1px solid #ccd0d4;padding:20px;background:#fff;">
+                    <input type="radio" name="prtdft_plan" value="complete" <?php checked($current, 'complete'); ?>>
+                    Feed, configurazioni e statistiche
+                    <p style="font-size:24px;">9 € al mese + CPC</p>
+                    <p>Trasmissione e aggiornamenti del feed, modifica delle configurazioni, assistente e statistiche dei click. 300 click inclusi per ciclo mensile, poi 0,03 € per ogni click eccedente.</p>
+                </label>
+            </div>
+            <p>IVA non applicata. Rinnovo automatico mensile fino a disdetta, disponibile dalla sezione Abbonamento. Gli eventuali costi di Trovaprezzi sono separati.</p>
+            <?php if (!$active) : ?><p>Prova gratuita di 14 giorni per i negozi idonei alla prima attivazione. Nessun addebito durante la prova.</p><?php endif; ?>
+            <?php if ($active && $current === 'legacy') : ?><p>Il tuo abbonamento precedente conserva le condizioni accettate. Puoi passare volontariamente a uno dei nuovi piani da 9 €.</p><?php endif; ?>
+            <?php if ($active) : ?><p>Il cambio non avvia una nuova prova e non genera addebiti immediati. I click già maturati con il piano completo restano conteggiati nel ciclo corrente.</p><?php endif; ?>
+            <label><input type="checkbox" id="prtdft-plan-consent" value="1"> Confermo i costi del piano selezionato. Per il piano completo accetto il costo di 0,03 € per click oltre i 300 inclusi per ciclo mensile.</label>
+            <?php if ($active) : ?><p><button type="button" class="button button-primary" id="prtdft-change-plan">Applica il piano selezionato</button></p><div id="prtdft-plan-status" role="status"></div><?php endif; ?>
+        </fieldset>
+        <?php
+    }
+
+    public function render_statistics(): void
+    {
+        if (!current_user_can('manage_woocommerce')) return;
+        echo '<div class="wrap"><h1>Statistiche Trovaprezzi</h1>';
+        if (!PRTDFT_Billing::can_configure(true)) {
+            echo '<p>Le statistiche richiedono il piano con configurazioni e statistiche.</p><p><a href="' . esc_url(admin_url('admin.php?page=prtdev-product-feed-trovaprezzi-billing')) . '">Scegli il piano</a></p></div>';
+            return;
+        }
+        $result = PRTDFT_API::post('statistics.php', [], true);
+        if (empty($result['success'])) { echo '<p>Statistiche momentaneamente non disponibili.</p></div>'; return; }
+        $stats = $result['statistics'] ?? [];
+        echo '<p>Click registrati negli ultimi 30 giorni. I conteggi statistici comprendono anche la prova gratuita. I click fatturabili sono indicati separatamente nella sezione Abbonamento.</p>';
+        foreach (['daily' => 'Click per giorno', 'products' => 'Prodotti più visitati'] as $key => $title) {
+            echo '<h2>' . esc_html($title) . '</h2><table class="widefat striped"><thead><tr><th>' . ($key === 'daily' ? 'Giorno' : 'Prodotto') . '</th><th>Click</th></tr></thead><tbody>';
+            $rows = isset($stats[$key]) && is_array($stats[$key]) ? $stats[$key] : [];
+            foreach ($rows as $row) {
+                $label = $key === 'daily' ? (string)($row['day'] ?? '') : ((string)($row['title'] ?? '') ?: 'Prodotto ' . (int)($row['product_id'] ?? 0));
+                echo '<tr><td>' . esc_html($label) . '</td><td>' . esc_html((string)(int)($row['clicks'] ?? 0)) . '</td></tr>';
+            }
+            if (!$rows) echo '<tr><td colspan="2">Nessun click nel periodo.</td></tr>';
+            echo '</tbody></table>';
+        }
+        echo '</div>';
     }
 
     public function enqueue(string $hook): void
@@ -137,7 +193,7 @@ class PRTDFT_Billing_Admin
                             <form id="prtdft-fiscal-form">
                                 <table class="form-table">
                                     <tr><th>Ragione sociale</th><td><input type="text" name="company_name" class="regular-text" value="<?php echo esc_attr((string)($profile['profile']['company_name'] ?? '')); ?>"></td></tr>
-                                    <tr><th>Partita IVA</th><td><input type="text" name="vat_number" class="regular-text" placeholder="1234567890" value="<?php echo esc_attr((string)($profile['profile']['vat_number'] ?? '')); ?>"></td></tr>
+                                    <tr><th>Partita IVA</th><td><input type="text" name="vat_number" class="regular-text" placeholder="11 cifre, IT facoltativo" value="<?php echo esc_attr((string)($profile['profile']['vat_number'] ?? '')); ?>"></td></tr>
                                     <tr><th>Codice fiscale</th><td><input type="text" name="tax_code" class="regular-text" value="<?php echo esc_attr((string)($profile['profile']['tax_code'] ?? '')); ?>"></td></tr>
                                     <tr><th>Indirizzo</th><td><input type="text" name="address_line1" class="regular-text" value="<?php echo esc_attr((string)($profile['profile']['address_line1'] ?? '')); ?>"></td></tr>
                                     <tr><th>CAP</th><td><input type="text" name="postcode" class="regular-text" value="<?php echo esc_attr((string)($profile['profile']['postcode'] ?? '')); ?>"></td></tr>
@@ -159,17 +215,7 @@ class PRTDFT_Billing_Admin
                         <div style="background:#fff;padding:20px;border:1px solid #ddd;margin-top:20px;">
                             <h2 style="margin-top:0;">Passaggio 3 di 3: sottoscrivi l'abbonamento</h2>
 
-                            <div style="background:#f8fafc;border:1px solid #dbeafe;border-radius:10px;padding:18px 20px;margin-bottom:20px;">
-                                <h3 style="margin-top:0;">Riepilogo dell'abbonamento che stai per attivare</h3>
-                                <p><strong>Prova gratuita:</strong> 14 giorni</p>
-                                <p><strong>Canone dopo la prova:</strong> 15,00 € al mese</p>
-                                <p><strong>Incluso nel canone:</strong> 500 click per ogni ciclo mensile</p>
-                                <p><strong>Click oltre soglia:</strong> 0,03 € per ogni click oltre i 500</p>
-                                <p><strong>Rinnovo:</strong> automatico ogni mese fino a disdetta</p>
-                                <p><strong>Disdetta:</strong> sempre disponibile dalla sezione abbonamento</p>
-                                <p><strong>Fatturazione:</strong> automatica in base ai dati fiscali inseriti</p>
-                                <p><strong>Feed:</strong> verra sbloccato subito al completamento della prova gratuita / attivazione abbonamento</p>
-                            </div>
+                            <?php self::render_plans($status); ?>
 
                             <p style="margin-top:20px;">
                                 <button class="button button-primary button-large" id="prtdft-start-checkout">Attiva prova gratuita di 14 giorni</button>
@@ -181,6 +227,7 @@ class PRTDFT_Billing_Admin
                     <div id="prtdft-billing-app" style="max-width:920px;">
                         <div style="background:#fff;padding:20px;border:1px solid #ddd;margin-top:20px;">
                             <h2 style="margin-top:0;">Abbonamento attivo</h2>
+                            <?php self::render_plans($status, true); ?>
                             <p><strong>Stato:</strong> <?php echo $subscriptionStatus === 'trialing' ? 'trialing (prova gratuita attiva)' : 'active'; ?></p>
                             <p><strong>Periodo corrente:</strong> <?php echo esc_html((string)($estimate['period_start'] ?? '-')); ?> -> <?php echo esc_html((string)($estimate['period_end'] ?? '-')); ?></p>
                             <p><strong>Click ciclo:</strong> <?php echo esc_html((string)($estimate['total_clicks'] ?? '0')); ?></p>
