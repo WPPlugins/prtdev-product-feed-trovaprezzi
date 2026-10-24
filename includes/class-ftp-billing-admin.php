@@ -47,7 +47,7 @@ class PRTDFT_Billing_Admin
             <?php if (!$active) : ?><p>Prova gratuita di 14 giorni per i negozi idonei alla prima attivazione. Nessun addebito durante la prova.</p><?php endif; ?>
             <?php if ($active && $current === 'legacy') : ?><p>Il tuo abbonamento precedente conserva le condizioni accettate. Puoi passare volontariamente a uno dei nuovi piani da 9 €.</p><?php endif; ?>
             <?php if ($active) : ?><p>Il cambio non avvia una nuova prova e non genera addebiti immediati. I click già maturati con il piano completo restano conteggiati nel ciclo corrente.</p><?php endif; ?>
-            <label><input type="checkbox" id="prtdft-plan-consent" value="1"> Confermo i costi del piano selezionato. Per il piano completo accetto il costo di 0,03 € per click oltre i 300 inclusi per ciclo mensile.</label>
+            <label><input type="checkbox" id="prtdft-plan-consent" value="1"> <span id="prtdft-plan-consent-text" aria-live="polite"><?php echo esc_html($current === 'complete' ? 'Confermo il costo di 9 € al mese e accetto il costo di 0,03 € per click oltre i 300 inclusi per ciclo mensile.' : 'Confermo il costo di 9 € al mese.'); ?></span></label>
             <?php if ($active) : ?><p><button type="button" class="button button-primary" id="prtdft-change-plan">Applica il piano selezionato</button></p><div id="prtdft-plan-status" role="status"></div><?php endif; ?>
         </fieldset>
         <?php

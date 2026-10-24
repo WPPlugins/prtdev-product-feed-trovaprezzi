@@ -188,10 +188,26 @@
     checkoutInstance.mount('#prtdft-stripe-checkout-container');
   }
 
+  const planConsent = document.getElementById('prtdft-plan-consent');
+  const planConsentText = document.getElementById('prtdft-plan-consent-text');
+  function updatePlanConsent() {
+    const radio = document.querySelector('input[name="prtdft_plan"]:checked');
+    if (!radio || !planConsent || !planConsentText) return;
+    planConsentText.textContent = radio.value === 'complete'
+      ? 'Confermo il costo di 9 € al mese e accetto il costo di 0,03 € per click oltre i 300 inclusi per ciclo mensile.'
+      : 'Confermo il costo di 9 € al mese.';
+    planConsent.checked = false;
+    planConsent.dataset.plan = radio.value;
+  }
+  document.querySelectorAll('input[name="prtdft_plan"]').forEach(function (radio) {
+    radio.addEventListener('change', updatePlanConsent);
+  });
+  updatePlanConsent();
+
   function selectedPlan() {
     const radio = document.querySelector('input[name="prtdft_plan"]:checked');
     const consent = document.getElementById('prtdft-plan-consent');
-    if (!radio || !consent || !consent.checked) throw new Error('Scegli il piano e conferma i relativi costi.');
+    if (!radio || !consent || !consent.checked || consent.dataset.plan !== radio.value) throw new Error('Scegli il piano e conferma i relativi costi.');
     return {plan_code: radio.value, plan_consent: true};
   }
 
