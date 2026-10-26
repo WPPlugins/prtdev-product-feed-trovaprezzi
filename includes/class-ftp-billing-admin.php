@@ -23,6 +23,30 @@ class PRTDFT_Billing_Admin
         add_submenu_page('prtdev-product-feed-trovaprezzi', 'Statistiche', 'Statistiche', 'manage_woocommerce', 'prtdev-product-feed-trovaprezzi-statistics', [$this, 'render_statistics']);
     }
 
+    public static function resolve_step(int $requested, bool $connected, bool $fiscalCompleted): int
+    {
+        $available = !$connected ? 1 : ($fiscalCompleted ? 3 : 2);
+        return $requested >= 1 && $requested <= 3 ? min($requested, $available) : $available;
+    }
+
+    public static function render_steps(bool $connected, bool $fiscalCompleted, bool $active, int $current): void
+    {
+        $available = !$connected ? 1 : ($fiscalCompleted ? 3 : 2);
+        $completed = [1 => $connected, 2 => $fiscalCompleted, 3 => $active];
+        ?>
+        <nav aria-label="Passaggi della procedura guidata" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
+            <?php foreach ([1 => 'Negozio collegato', 2 => 'Dati fatturazione', 3 => 'Abbonamento'] as $step => $label) : ?>
+                <?php $style = 'display:inline-block;padding:8px 12px;border-radius:999px;background:' . ($completed[$step] ? '#d1fae5' : '#e5e7eb') . ';color:#111827;font-weight:600;text-decoration:none;'; ?>
+                <?php if ($step <= $available) : ?>
+                    <a href="<?php echo esc_url(admin_url('admin.php?page=prtdev-product-feed-trovaprezzi-billing&prtdft_step=' . $step)); ?>" style="<?php echo esc_attr($style); ?>"<?php if ($step === $current) : ?> aria-current="step"<?php endif; ?>><?php echo esc_html($step . '. ' . $label); ?></a>
+                <?php else : ?>
+                    <span aria-disabled="true" style="<?php echo esc_attr($style); ?>"><?php echo esc_html($step . '. ' . $label); ?></span>
+                <?php endif; ?>
+            <?php endforeach; ?>
+        </nav>
+        <?php
+    }
+
     public static function render_plans(array $status, bool $active = false): void
     {
         $current = (string)($status['plan']['code'] ?? '');
@@ -150,6 +174,8 @@ class PRTDFT_Billing_Admin
         $fiscalCompleted = !empty($status['fiscal_profile_completed']);
         $subscriptionStatus = (string)($subscription['status'] ?? 'inactive');
         $activeLike = in_array($subscriptionStatus, ['trialing', 'active'], true);
+        $requestedStep = filter_input(INPUT_GET, 'prtdft_step', FILTER_VALIDATE_INT);
+        $step = self::resolve_step((int)$requestedStep, $connected, $fiscalCompleted);
         ?>
         <div class="wrap">
             <h1>Abbonamento Feed per Trovaprezzi</h1>
@@ -171,27 +197,28 @@ class PRTDFT_Billing_Admin
                 <div style="background:#fff;padding:20px;border:1px solid #ddd;">
                     <h2 style="margin-top:0;">Procedura guidata</h2>
                     <p>Per completare l'attivazione del plugin, segui questi passaggi uno alla volta.</p>
-                    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
-                        <span style="padding:8px 12px;border-radius:999px;background:<?php echo $connected ? '#d1fae5' : '#e5e7eb'; ?>;color:#111827;font-weight:600;">1. Negozio collegato</span>
-                        <span style="padding:8px 12px;border-radius:999px;background:<?php echo $fiscalCompleted ? '#d1fae5' : '#e5e7eb'; ?>;color:#111827;font-weight:600;">2. Dati fatturazione</span>
-                        <span style="padding:8px 12px;border-radius:999px;background:<?php echo $activeLike ? '#d1fae5' : '#e5e7eb'; ?>;color:#111827;font-weight:600;">3. Abbonamento</span>
-                    </div>
+                    <?php self::render_steps($connected, $fiscalCompleted, $activeLike, $step); ?>
                 </div>
 
-                <?php if (!$connected) : ?>
+                <?php if ($step === 1) : ?>
                     <div style="background:#fff;padding:20px;border:1px solid #ddd;margin-top:20px;">
-                        <h2 style="margin-top:0;">Passaggio 1 di 3: collega il negozio</h2>
-                        <p>Prima devi collegare il negozio a prtdev.com. Questo genera automaticamente i dati tecnici necessari e prepara i passaggi successivi.</p>
-                        <p style="margin-top:18px;">
-                            <a href="<?php echo esc_url(admin_url('admin.php?page=prtdev-product-feed-trovaprezzi')); ?>" class="button button-primary button-large">Vai al collegamento negozio</a>
-                        </p>
+                        <h2 style="margin-top:0;">Passaggio 1 di 3: collegamento del negozio</h2>
+                        <p><?php echo esc_html($connected ? 'Il negozio è collegato. Puoi aggiornare i dati del collegamento.' : 'Collega il negozio per proseguire con i dati di fatturazione.'); ?></p>
+                        <p><?php echo esc_html(get_bloginfo('name')); ?><br><a href="<?php echo esc_url(home_url('/')); ?>"><?php echo esc_html(home_url('/')); ?></a></p>
+                        <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                            <input type="hidden" name="action" value="prtdft_register_shop">
+                            <?php wp_nonce_field('prtdft_register_shop'); ?>
+                            <p><label for="prtdft-utm-source">Sorgente del traffico (utm_source)</label><br><input id="prtdft-utm-source" type="text" name="utm_source" class="regular-text" value="<?php echo esc_attr((string)($settings['utm_source'] ?? 'Trovaprezzi')); ?>"></p>
+                            <p><button type="submit" class="button button-primary button-large"><?php echo esc_html($connected ? 'Aggiorna collegamento' : 'Collega negozio'); ?></button></p>
+                        </form>
+                        <?php if ($connected) : ?><p><a class="button" href="<?php echo esc_url(admin_url('admin.php?page=prtdev-product-feed-trovaprezzi-billing&prtdft_step=2')); ?>">Continua con i dati di fatturazione</a></p><?php endif; ?>
                     </div>
 
-                <?php elseif (!$fiscalCompleted) : ?>
+                <?php elseif ($step === 2) : ?>
                     <div id="prtdft-billing-app" style="max-width:920px;">
                         <div style="background:#fff;padding:20px;border:1px solid #ddd;margin-top:20px;">
                             <h2 style="margin-top:0;">Passaggio 2 di 3: inserisci i dati per la fatturazione</h2>
-                            <p>Compila l'anagrafica fiscale obbligatoria. Dopo il salvataggio, passerai automaticamente alla schermata di sottoscrizione.</p>
+                            <p>Inserisci o modifica i dati di fatturazione. Dopo il salvataggio, tornerai alla sezione Abbonamento.</p>
                             <form id="prtdft-fiscal-form">
                                 <table class="form-table">
                                     <tr><th>Ragione sociale</th><td><input type="text" name="company_name" class="regular-text" value="<?php echo esc_attr((string)($profile['profile']['company_name'] ?? '')); ?>"></td></tr>

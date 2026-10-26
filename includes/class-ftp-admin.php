@@ -1491,11 +1491,7 @@ private function remove_rules_from_existing(array $existingRules, array $removeR
         <div style="max-width:920px;">
             <div class="prtdft-admin-card">
                 <h2 style="margin-top:0;">Procedura guidata iniziale</h2>
-                <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
-                    <span style="padding:8px 12px;border-radius:999px;background:<?php echo $connected ? '#d1fae5' : '#e5e7eb'; ?>;color:#111827;font-weight:600;">1. Negozio collegato</span>
-                    <span style="padding:8px 12px;border-radius:999px;background:<?php echo $fiscalCompleted ? '#d1fae5' : '#e5e7eb'; ?>;color:#111827;font-weight:600;">2. Anagrafica fiscale</span>
-                    <span style="padding:8px 12px;border-radius:999px;background:<?php echo $activeLike ? '#d1fae5' : '#e5e7eb'; ?>;color:#111827;font-weight:600;">3. Abbonamento</span>
-                </div>
+                <?php PRTDFT_Billing_Admin::render_steps($connected, $fiscalCompleted, $activeLike, PRTDFT_Billing_Admin::resolve_step(0, $connected, $fiscalCompleted)); ?>
             </div>
 
             <?php if (!$connected) : ?>

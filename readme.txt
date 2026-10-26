@@ -4,7 +4,7 @@ Tags: woocommerce, product feed, comparison shopping, export
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.9.44
+Stable tag: 1.9.45
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -200,6 +200,9 @@ L'interfaccia è presente in WordPress. Per generare e ospitare il feed devi col
 Sì. Stripe viene utilizzato solo per le operazioni di pagamento e gestione dell'abbonamento avviate dal commerciante dalle pagine di amministrazione del plugin. Il plugin carica Stripe.js nell'area di amministrazione per queste operazioni. L'attivazione del plugin non avvia automaticamente un pagamento.
 
 == Changelog ==
+
+= 1.9.45 =
+* Navigazione e modifica dei passaggi della procedura guidata.
 
 = 1.9.44 =
 * Aggiornata la presentazione dei piani di abbonamento.

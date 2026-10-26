@@ -237,7 +237,7 @@
       try {
         await apiPost('save_fiscal_profile.php', payload);
         fiscalStatus.textContent = 'Anagrafica fiscale salvata correttamente. Caricamento passaggio successivo...';
-        window.location.href = 'admin.php?page=prtdev-product-feed-trovaprezzi';
+        window.location.href = 'admin.php?page=prtdev-product-feed-trovaprezzi-billing';
       } catch (e) {
         fiscalStatus.textContent = e.message;
       }
