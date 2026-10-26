@@ -26,28 +26,30 @@ class PRTDFT_Billing_Admin
     public static function render_plans(array $status, bool $active = false): void
     {
         $current = (string)($status['plan']['code'] ?? '');
+        $selected = $active && in_array($current, ['feed', 'complete'], true) ? $current : 'complete';
         ?>
         <fieldset id="prtdft-plan-picker" style="margin:16px 0;max-width:920px;">
             <legend><h2>Scegli il piano</h2></legend>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;">
                 <label style="display:block;border:1px solid #ccd0d4;padding:20px;background:#fff;">
-                    <input type="radio" name="prtdft_plan" value="feed" <?php checked($current !== 'complete'); ?>>
+                    <input type="radio" name="prtdft_plan" value="complete" <?php checked($selected, 'complete'); ?>>
+                    Feed, configurazioni e statistiche
+                    <span style="display:block;margin:8px 0 0 24px;font-size:12px;color:#50575e;">Il più usato</span>
+                    <p style="font-size:24px;">9 € al mese + CPC</p>
+                    <p>Trasmissione e aggiornamenti del feed, modifica delle configurazioni, assistente e statistiche dei click. 300 click inclusi per ciclo mensile, poi 0,03 € per ogni click eccedente.</p>
+                </label>
+                <label style="display:block;border:1px solid #ccd0d4;padding:20px;background:#fff;">
+                    <input type="radio" name="prtdft_plan" value="feed" <?php checked($selected, 'feed'); ?>>
                     Trasmissione e aggiornamenti feed
                     <p style="font-size:24px;">9 € al mese</p>
                     <p>Nessun costo per click. Il feed continua ad aggiornarsi usando le configurazioni salvate. Modifica delle configurazioni, assistente e statistiche non inclusi.</p>
-                </label>
-                <label style="display:block;border:1px solid #ccd0d4;padding:20px;background:#fff;">
-                    <input type="radio" name="prtdft_plan" value="complete" <?php checked($current, 'complete'); ?>>
-                    Feed, configurazioni e statistiche
-                    <p style="font-size:24px;">9 € al mese + CPC</p>
-                    <p>Trasmissione e aggiornamenti del feed, modifica delle configurazioni, assistente e statistiche dei click. 300 click inclusi per ciclo mensile, poi 0,03 € per ogni click eccedente.</p>
                 </label>
             </div>
             <p>IVA non applicata. Rinnovo automatico mensile fino a disdetta, disponibile dalla sezione Abbonamento. Gli eventuali costi di Trovaprezzi sono separati.</p>
             <?php if (!$active) : ?><p>Prova gratuita di 14 giorni per i negozi idonei alla prima attivazione. Nessun addebito durante la prova.</p><?php endif; ?>
             <?php if ($active && $current === 'legacy') : ?><p>Il tuo abbonamento precedente conserva le condizioni accettate. Puoi passare volontariamente a uno dei nuovi piani da 9 €.</p><?php endif; ?>
             <?php if ($active) : ?><p>Il cambio non avvia una nuova prova e non genera addebiti immediati. I click già maturati con il piano completo restano conteggiati nel ciclo corrente.</p><?php endif; ?>
-            <label><input type="checkbox" id="prtdft-plan-consent" value="1"> <span id="prtdft-plan-consent-text" aria-live="polite"><?php echo esc_html($current === 'complete' ? 'Confermo il costo di 9 € al mese e accetto il costo di 0,03 € per click oltre i 300 inclusi per ciclo mensile.' : 'Confermo il costo di 9 € al mese.'); ?></span></label>
+            <label><input type="checkbox" id="prtdft-plan-consent" value="1"> <span id="prtdft-plan-consent-text" aria-live="polite"><?php echo esc_html($selected === 'complete' ? 'Confermo il costo di 9 € al mese e accetto il costo di 0,03 € per click oltre i 300 inclusi per ciclo mensile.' : 'Confermo il costo di 9 € al mese.'); ?></span></label>
             <?php if ($active) : ?><p><button type="button" class="button button-primary" id="prtdft-change-plan">Applica il piano selezionato</button></p><div id="prtdft-plan-status" role="status"></div><?php endif; ?>
         </fieldset>
         <?php
