@@ -812,7 +812,7 @@ private function remove_rules_from_existing(array $existingRules, array $removeR
     return array_values($kept);
 }
 
-    private function merge_rules(array $existingRules, array $newRules): array
+    public function merge_rules(array $existingRules, array $newRules): array
     {
         $merged = [];
         $indexByKey = [];
@@ -963,7 +963,7 @@ private function remove_rules_from_existing(array $existingRules, array $removeR
         ];
     }
 
-    private function build_local_parse_result(string $prompt): array
+    public function build_local_parse_result(string $prompt): array
     {
         $resolvedRule = $this->resolve_product_rule_from_prompt($prompt);
         $rules = $resolvedRule !== null ? [$resolvedRule] : PRTDFT_Rules::parse_prompt($prompt);
@@ -1586,6 +1586,7 @@ private function remove_rules_from_existing(array $existingRules, array $removeR
         $billingActive = $connected && !empty($billingStatus['success']) && !empty($billingStatus['subscription']['can_generate_feed']);
         $billingNeedsFiscal = $connected && empty($billingStatus['fiscal_profile_completed']);
         $showOnboardingOnly = (!$connected) || $billingNeedsFiscal || !$billingActive;
+        if (!$showOnboardingOnly && !empty($billingStatus['can_configure'])) { PRTDFT_Workspace::render(); return; }
         $prompt = (string)($settings['config_prompt'] ?? '');
         $rules = PRTDFT_Rules::get_rules_from_settings($settings);
         $activeFilters = $this->active_filters_descriptions($rules);

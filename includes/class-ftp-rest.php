@@ -60,6 +60,8 @@ class PRTDFT_REST
         $settings = get_option('prtdft_settings', []);
         $utm = (string)($settings['utm_source'] ?? 'Trovaprezzi');
         $rules = PRTDFT_Rules::get_rules_from_settings($settings);
+        $excluded = PRTDFT_Workspace_Stats::auto_excluded($rules);
+        if ($excluded) $rules[] = ['type' => 'exclude_variant_ids', 'values' => $excluded];
         $noVariants = PRTDFT_Rules::has_no_variants($rules);
 
         foreach ($query->posts as $productId) {
@@ -802,7 +804,7 @@ class PRTDFT_REST
         $targets[] = (int)$parent->get_id();
 
         foreach ($targets as $id) {
-            foreach (['_minsan', 'minsan', '_sku_minsan', 'sku_minsan'] as $metaKey) {
+            foreach (['_minsan', 'minsan', 'custom.minsan', 'custom_minsan', '_sku_minsan', 'sku_minsan'] as $metaKey) {
                 $value = trim((string)get_post_meta($id, $metaKey, true));
                 if ($value !== '') {
                     return $value;
@@ -810,6 +812,9 @@ class PRTDFT_REST
             }
         }
 
+        foreach (PRTDFT_Rules::get_rules_from_settings(get_option('prtdft_settings', [])) as $rule) {
+            if (($rule['type'] ?? '') === 'minsan_source') return '';
+        }
         return $this->resolve_ean($parent, $variation);
     }
 

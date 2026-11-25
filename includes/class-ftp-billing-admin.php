@@ -82,26 +82,11 @@ class PRTDFT_Billing_Admin
     public function render_statistics(): void
     {
         if (!current_user_can('manage_woocommerce')) return;
-        echo '<div class="wrap"><h1>Statistiche Trovaprezzi</h1>';
         if (!PRTDFT_Billing::can_configure(true)) {
-            echo '<p>Le statistiche richiedono il piano con configurazioni e statistiche.</p><p><a href="' . esc_url(admin_url('admin.php?page=prtdev-product-feed-trovaprezzi-billing')) . '">Scegli il piano</a></p></div>';
+            echo '<div class="wrap"><h1>Statistiche Trovaprezzi</h1><p>Le statistiche richiedono il piano con configurazioni e statistiche.</p><p><a href="' . esc_url(admin_url('admin.php?page=prtdev-product-feed-trovaprezzi-billing')) . '">Scegli il piano</a></p></div>';
             return;
         }
-        $result = PRTDFT_API::post('statistics.php', [], true);
-        if (empty($result['success'])) { echo '<p>Statistiche momentaneamente non disponibili.</p></div>'; return; }
-        $stats = $result['statistics'] ?? [];
-        echo '<p>Click registrati negli ultimi 30 giorni. I conteggi statistici comprendono anche la prova gratuita. I click fatturabili sono indicati separatamente nella sezione Abbonamento.</p>';
-        foreach (['daily' => 'Click per giorno', 'products' => 'Prodotti più visitati'] as $key => $title) {
-            echo '<h2>' . esc_html($title) . '</h2><table class="widefat striped"><thead><tr><th>' . ($key === 'daily' ? 'Giorno' : 'Prodotto') . '</th><th>Click</th></tr></thead><tbody>';
-            $rows = isset($stats[$key]) && is_array($stats[$key]) ? $stats[$key] : [];
-            foreach ($rows as $row) {
-                $label = $key === 'daily' ? (string)($row['day'] ?? '') : ((string)($row['title'] ?? '') ?: 'Prodotto ' . (int)($row['product_id'] ?? 0));
-                echo '<tr><td>' . esc_html($label) . '</td><td>' . esc_html((string)(int)($row['clicks'] ?? 0)) . '</td></tr>';
-            }
-            if (!$rows) echo '<tr><td colspan="2">Nessun click nel periodo.</td></tr>';
-            echo '</tbody></table>';
-        }
-        echo '</div>';
+        PRTDFT_Workspace::render('stats');
     }
 
     public function enqueue(string $hook): void

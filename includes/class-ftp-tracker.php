@@ -56,7 +56,7 @@ class PRTDFT_Tracker
         wp_localize_script('prtdev-product-feed-trovaprezzi-tracker', 'PRTDFTTracker', [
             'endpoint' => trailingslashit($settings['api_base_url'] ?? PRTDFT_Plugin::CORRECT_API_BASE_URL) . 'click.php',
             'shopId' => (string)($settings['shop_id'] ?? ''),
-            'utmSource' => (string)($settings['utm_source'] ?? 'Trovaprezzi'),
+            'utmSource' => PRTDFT_Rules::tracking_source($settings),
             'productId' => $baseProductId,
             'variantId' => $variantId,
             'collectionId' => $collectionId,

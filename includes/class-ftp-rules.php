@@ -316,6 +316,17 @@ class PRTDFT_Rules
         return is_array($rules) ? $rules : [];
     }
 
+    public static function tracking_source(array $settings): string
+    {
+        $source = (string)($settings['utm_source'] ?? 'Trovaprezzi');
+        foreach (self::get_rules_from_settings($settings) as $rule) {
+            if (($rule['type'] ?? '') !== 'suffix') continue;
+            $params = self::parse_suffix_params((string)($rule['value'] ?? ''));
+            if (isset($params['utm_source']) && is_scalar($params['utm_source']) && (string)$params['utm_source'] !== '') $source = (string)$params['utm_source'];
+        }
+        return $source;
+    }
+
     public static function has_no_variants(array $rules): bool
     {
         foreach ($rules as $rule) {
@@ -466,14 +477,14 @@ class PRTDFT_Rules
                 }
             }
 
-            if ($type === 'custom_variant_title' && (int)($rule['variant_id'] ?? 0) === (int)($context['variant_id'] ?? 0)) {
+            if ($type === 'custom_variant_title' && (int)($rule['variant_id'] ?? 0) === (int)self::current_item_id($context)) {
                 $value = trim((string)($rule['value'] ?? ''));
                 if ($value !== '') {
                     $item['name'] = $value;
                 }
             }
 
-            if ($type === 'price_per_unit' && (int)($rule['variant_id'] ?? 0) === (int)($context['variant_id'] ?? 0)) {
+            if ($type === 'price_per_unit' && (int)($rule['variant_id'] ?? 0) === (int)self::current_item_id($context)) {
                 $divisor = max(0.0001, (float)($rule['value'] ?? 1));
                 $item['price'] = self::divide_decimal_string((string)($item['price'] ?? ''), $divisor);
                 if (trim((string)($item['original_price'] ?? '')) !== '') {
@@ -565,12 +576,23 @@ class PRTDFT_Rules
                 }
             }
 
-            if ($type === 'custom_variant_category' && (int)($rule['variant_id'] ?? 0) === (int)($context['variant_id'] ?? 0)) {
+            if ($type === 'custom_variant_category' && (int)($rule['variant_id'] ?? 0) === (int)self::current_item_id($context)) {
                 $value = trim((string)($rule['value'] ?? ''));
                 if ($value !== '') {
                     $item['categories'] = $value;
                     $item['category'] = $value;
                 }
+            }
+
+            if ($type === 'minsan_source' && (string)($rule['value'] ?? '') === 'NULL') $item['minsan'] = '';
+
+            if ($type === 'excluded_feed_categories') {
+                $ignored = array_map([self::class, 'normalize'], (array)($rule['values'] ?? []));
+                $parts = preg_split('/\s*(?:>|\||\/|;)+\s*/u', (string)($item['categories'] ?? '')) ?: [];
+                $parts = array_values(array_filter($parts, static fn($value) => $value !== '' && !in_array(self::normalize($value), $ignored, true)));
+                if (!$parts) return null;
+                $item['categories'] = implode(' > ', $parts);
+                $item['category'] = $item['categories'];
             }
 
             if ($type === 'suffix') {

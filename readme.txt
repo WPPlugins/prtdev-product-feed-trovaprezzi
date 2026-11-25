@@ -2,9 +2,9 @@
 Contributors: prtdev
 Tags: woocommerce, product feed, comparison shopping, export
 Requires at least: 6.0
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.9.45
+Stable tag: 1.10.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -144,6 +144,14 @@ Informativa sulla privacy e condizioni del servizio:
 * [https://prtdev.com/privacy-policy-feed-trovaprezzi-wp.html](https://prtdev.com/privacy-policy-feed-trovaprezzi-wp.html)
 * [https://prtdev.com/terms-feed-trovaprezzi-wp.html](https://prtdev.com/terms-feed-trovaprezzi-wp.html)
 
+= Configurazioni del feed =
+
+Impostazioni organizzate in Generale, Filtri di Selezione, Prezzo per unità, Esclusioni, Personalizza e Peso e Raggruppamenti. Cerca categorie, tag, brand e varianti nel catalogo e usa l'assistente per proporre modifiche da confermare. Puoi personalizzare titoli e categorie, modificare quantità, spedizioni, prezzi e raggruppamenti e copiare i link TXT e XML.
+
+= Statistiche =
+
+Filtra per periodo e confronta ordini, click e fatturato attribuiti a Trovaprezzi con i totali del negozio. La dashboard comprende AOV, conversioni, prodotti venduti e più cliccati, grafici temporali, prodotti da ottimizzare e heatmap per giorno e ora. Gli ordini sono elaborati nel negozio WooCommerce e attribuiti tramite UTM o referrer, senza trasmettere dati personali degli acquirenti al servizio di statistiche.
+
 == Installation ==
 
 1. Installa e attiva WooCommerce, se non è già attivo.
@@ -200,6 +208,11 @@ L'interfaccia è presente in WordPress. Per generare e ospitare il feed devi col
 Sì. Stripe viene utilizzato solo per le operazioni di pagamento e gestione dell'abbonamento avviate dal commerciante dalle pagine di amministrazione del plugin. Il plugin carica Stripe.js nell'area di amministrazione per queste operazioni. L'attivazione del plugin non avvia automaticamente un pagamento.
 
 == Changelog ==
+
+= 1.10.0 =
+* Nuova interfaccia per configurazioni del feed e statistiche di ordini, click e fatturato.
+* Ricerca nel catalogo, personalizzazioni e filtri strutturati.
+
 
 = 1.9.45 =
 * Navigazione e modifica dei passaggi della procedura guidata.
