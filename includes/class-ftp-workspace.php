@@ -247,25 +247,53 @@ final class PRTDFT_Workspace
         } catch (Throwable $e) { wp_send_json(['success' => false, 'error' => 'Statistiche momentaneamente non disponibili. Riprova.'], 503); }
     }
 
+    private static function proposal_revision(array $settings): string
+    {
+        return hash('sha256', wp_json_encode([
+            (string)($settings['shop_id'] ?? ''),
+            (string)($settings['rules_json'] ?? '[]'),
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    }
+
     public function assistant(): void
     {
         self::authorize(true);
+        $settings = get_option('prtdft_settings', []);
+        $current = PRTDFT_Rules::get_rules_from_settings($settings);
+        $revision = self::proposal_revision($settings);
+        $admin = new PRTDFT_Admin();
+        $prefix = 'prtdft_ai_' . get_current_user_id() . '_';
+        $stale = ['success' => false, 'error' => 'Le impostazioni sono cambiate o la proposta è scaduta. Chiedi una nuova anteprima.'];
+        if (self::input('apply') === '1') {
+            $id = self::input('proposal');
+            if (!wp_is_uuid($id, 4)) wp_send_json($stale, 409);
+            $proposal = get_transient($prefix . $id);
+            if (!is_array($proposal) || !hash_equals($revision, $proposal['revision'] ?? '')
+                || !is_array($proposal['rules'] ?? null) || !delete_transient($prefix . $id)) {
+                wp_send_json($stale, 409);
+            }
+            $settings['rules_json'] = wp_json_encode($proposal['rules'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            if (!is_string($settings['rules_json']) || !update_option('prtdft_settings', $settings, false)) {
+                wp_send_json(['success' => false, 'error' => 'Salvataggio non riuscito. Ricarica le impostazioni.'], 409);
+            }
+            PRTDFT_Plugin::dispatch_feed_regeneration_async($settings);
+            wp_send_json(['success' => true, 'applied' => true]);
+        }
         $question = self::input('question');
         if ($question === '' || strlen($question) > 2000) wp_send_json(['success' => false, 'error' => 'Descrivi la modifica da applicare.'], 422);
-        $settings = get_option('prtdft_settings', []);
-        $admin = new PRTDFT_Admin();
         $result = $admin->build_local_parse_result($question);
-        if (empty($result['success']) || empty($result['rules'])) {
-            $result = PRTDFT_API::post('parse_rules.php', ['shop_id' => (string)($settings['shop_id'] ?? ''), 'prompt' => $question, 'current_rules' => []], true);
+        if (empty($result['success']) || (empty($result['rules']) && empty($result['remove_rules']))) {
+            // Resolve removal targets against saved rules locally, without sending their values.
+            $result = PRTDFT_API::post('parse_rules.php', ['shop_id' => (string)($settings['shop_id'] ?? ''), 'prompt' => $question], true);
         }
-        if (empty($result['success']) || empty($result['rules'])) wp_send_json(['success' => false, 'error' => 'Non ho riconosciuto la modifica. Prova a indicare il nome o l’impostazione precisa.'], 422);
-        $settings = get_option('prtdft_settings', []);
-        $rules = $admin->merge_rules(PRTDFT_Rules::get_rules_from_settings($settings), $result['rules']);
-        if (self::input('apply') === '1') {
-            $settings['rules_json'] = wp_json_encode($rules, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-            update_option('prtdft_settings', $settings, false);
-            PRTDFT_Plugin::dispatch_feed_regeneration_async($settings);
+        $preview = $admin->preview_ai_rules($result, $current);
+        if (!$preview || $preview['rules'] === $current) {
+            wp_send_json(['success' => false, 'error' => 'Nessuna modifica applicabile. Verifica le regole attive e riprova.'], 422);
         }
-        wp_send_json(['success' => true, 'summary' => (string)($result['summary'] ?? 'Applica la modifica richiesta.'), 'fields' => PRTDFT_Settings_Form::values($rules), 'applied' => self::input('apply') === '1']);
+        $id = wp_generate_uuid4();
+        if (!set_transient($prefix . $id, ['revision' => $revision, 'rules' => $preview['rules']], 5 * MINUTE_IN_SECONDS)) {
+            wp_send_json(['success' => false, 'error' => 'Anteprima non disponibile. Riprova.'], 503);
+        }
+        wp_send_json(['success' => true, 'proposal' => $id, 'summary' => $preview['summary'], 'applied' => false]);
     }
 }

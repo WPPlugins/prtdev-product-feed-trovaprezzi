@@ -243,33 +243,59 @@ document.addEventListener('DOMContentLoaded', function () {
         pendingAiResult = null;
     }
 
+    function aiRuleKey(rule) {
+        if (!rule || typeof rule.type !== 'string' || !/^[a-z][a-z0-9_]*$/.test(rule.type)) return '';
+        if (['custom_variant_title', 'custom_variant_category', 'price_per_unit'].indexOf(rule.type) < 0) return rule.type;
+        var id = String(rule.variant_id || '');
+        return /^[1-9][0-9]*$/.test(id) && Number.isSafeInteger(Number(id)) ? rule.type + ':' + id : '';
+    }
+
+    function previewChanges(result, current) {
+        if (!result || !result.success || !Array.isArray(result.rules)) return null;
+        var removals = result.remove_rules === undefined ? [] : result.remove_rules;
+        if (!Array.isArray(removals) || (!result.rules.length && !removals.length)) return null;
+        var seen = new Set();
+        var removed = [];
+        for (var rule of removals.concat(result.rules)) {
+            var key = aiRuleKey(rule);
+            if (!key || seen.has(key)) return null;
+            seen.add(key);
+        }
+        for (var target of removals) {
+            var matches = current.filter(function (existing) { return aiRuleKey(existing) === aiRuleKey(target); });
+            if (matches.length !== 1) return null;
+            removed.push(matches[0]);
+        }
+        return {added: result.rules, removed: removed};
+    }
+
+    function changeList(title, rules) {
+        if (!rules.length) return '';
+        return '<h3 style="margin-bottom:8px;">' + title + '</h3><ul class="prtdft-ai-modal-list">' +
+            rules.map(function (rule) {
+                var label = describeRule(rule);
+                if (aiRuleKey(rule).indexOf(':') !== -1) label += ' (variante ' + rule.variant_id + ')';
+                return '<li>' + escapeHtml(label) + '</li>';
+            }).join('') + '</ul>';
+    }
+
     function openConfirmModal(result) {
-        if (!confirmModal || !confirmSummary) {
-            return;
-        }
-
-        var rules = Array.isArray(result.rules) ? result.rules : [];
-        var ruleOptions = Array.isArray(result.rule_options) ? result.rule_options : [];
-        var title = rules.length === 1 ? 'Nuovo filtro riconosciuto' : 'Nuovi filtri riconosciuti';
-        var filterLabel = rules.length === 1 ? 'il filtro' : 'i filtri';
+        if (!confirmModal || !confirmSummary) return;
+        var changes = previewChanges(result, parseRulesFromHidden());
+        var ruleOptions = changes && !changes.removed.length && Array.isArray(result.rule_options) ? result.rule_options : [];
         var html = '';
-
-        if (rules.length) {
-            html += '<h3 style="margin-bottom:8px;">' + title + '</h3><ul class="prtdft-ai-modal-list">';
-            html += rules.map(function (rule) {
-                return '<li>' + escapeHtml(describeRule(rule)) + '</li>';
-            }).join('');
-            html += '</ul>';
+        if (changes) {
+            html += changeList(changes.removed.length === 1 ? 'Filtro da rimuovere' : 'Filtri da rimuovere', changes.removed);
+            html += changeList(changes.added.length === 1 ? 'Filtro da applicare' : 'Filtri da applicare', changes.added);
         }
-
         if (result.summary) {
             html += '<p style="margin-top:16px;"><strong>Riassunto:</strong> ' + escapeHtml(result.summary) + '</p>';
         }
 
-        if (rules.length) {
-            html += '<p style="margin-top:16px;">Vuoi applicare ' + filterLabel + ' al feed?</p>';
+        if (changes) {
+            html += '<p>Vuoi applicare le modifiche al feed?</p>';
         } else {
-            html += '<p style="margin-top:16px;">Non c e ancora una regola applicabile da confermare. Prova a specificare meglio la richiesta oppure usa una delle formulazioni degli esempi pronti.</p>';
+            html += '<p>Nessuna modifica applicabile. Controlla i filtri attivi e riprova.</p>';
         }
 
         if (ruleOptions.length) {
@@ -305,9 +331,9 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         confirmSummary.innerHTML = html || '<p>Nessuna regola riconosciuta.</p>';
-        pendingAiResult = rules.length ? result : null;
+        pendingAiResult = changes ? result : null;
         if (confirmButton) {
-            confirmButton.disabled = !rules.length;
+            confirmButton.disabled = !changes;
         }
         confirmModal.style.display = 'flex';
         confirmModal.setAttribute('aria-hidden', 'false');
@@ -552,7 +578,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
             applyPrompt.value = textarea ? textarea.value : '';
             applyResult.value = JSON.stringify(resultToApply);
-            aiStatus.textContent = 'Applicazione filtro e rigenerazione feed...';
+            aiStatus.textContent = 'Salvataggio delle modifiche...';
             applyAiForm.submit();
         });
     }
@@ -596,15 +622,12 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         })
         .then(function (result) {
-            hiddenLast.value = JSON.stringify(result);
-
-            if (!result || !result.success || !Array.isArray(result.rules) || !result.rules.length) {
-                throw new Error((result && result.summary) ? result.summary : ((result && result.message) ? result.message : 'Interpretazione del filtro non riuscita.'));
+            if (!result || !result.success) {
+                throw new Error((result && (result.summary || result.message)) || 'Interpretazione del filtro non riuscita.');
             }
-            hiddenSummary.value = result.summary || '';
-            hiddenWarnings.value = JSON.stringify(result.warnings || []);
-            aiStatus.textContent = 'Filtro generato. In attesa di conferma...';
+            aiStatus.textContent = previewChanges(result, parseRulesFromHidden()) ? 'Modifiche in attesa di conferma.' : '';
             openConfirmModal(result);
+            if (!pendingAiResult) aiButton.disabled = false;
         })
         .catch(function (err) {
             aiButton.disabled = false;
@@ -761,6 +784,59 @@ private function active_filters_descriptions(array $rules): array
     return $out;
 }
 
+
+    public function preview_ai_rules(array $result, array $current): ?array
+    {
+        if (!$this->valid_ai_changes($result, $current)) return null;
+        $remove = $result['remove_rules'] ?? [];
+        $lines = [];
+        foreach ($remove as $target) {
+            foreach ($current as $rule) {
+                if ($this->merge_rule_key($rule) === $this->merge_rule_key($target)) {
+                    $lines[] = 'Da rimuovere — ' . $this->describe_rule($rule);
+                }
+            }
+        }
+        foreach ($result['rules'] as $rule) {
+            $lines[] = 'Da applicare — ' . $this->describe_rule($rule);
+        }
+        $rules = $this->remove_rules_from_existing($current, $remove);
+        if ($result['rules']) $rules = $this->merge_rules($rules, $result['rules']);
+        return ['rules' => $rules, 'summary' => implode("\n", $lines)];
+    }
+
+    // Validate the entire proposal before changing any saved rule.
+    private function valid_ai_changes(array $result, array $current): bool
+    {
+        $add = $result['rules'] ?? null;
+        $remove = array_key_exists('remove_rules', $result) ? $result['remove_rules'] : [];
+        if (empty($result['success']) || !is_array($add) || !is_array($remove) || (!$add && !$remove)) {
+            return false;
+        }
+        $seen = [];
+        foreach (array_merge($remove, $add) as $rule) {
+            if (!is_array($rule) || !is_string($rule['type'] ?? null) || !preg_match('/^[a-z][a-z0-9_]*$/D', $rule['type'])) {
+                return false;
+            }
+            if (in_array($rule['type'], ['custom_variant_title', 'custom_variant_category', 'price_per_unit'], true)) {
+                $id = $rule['variant_id'] ?? null;
+                if ((!is_int($id) && !is_string($id)) || !preg_match('/^[1-9][0-9]*$/D', (string)$id) || (int)$id > 9007199254740991) {
+                    return false;
+                }
+            }
+            $key = $this->merge_rule_key($rule);
+            if (isset($seen[$key])) return false;
+            $seen[$key] = true;
+        }
+        foreach ($remove as $target) {
+            $matches = 0;
+            foreach ($current as $rule) {
+                if (is_array($rule) && $this->merge_rule_key($rule) === $this->merge_rule_key($target)) ++$matches;
+            }
+            if ($matches !== 1) return false;
+        }
+        return true;
+    }
 
     private function merge_rule_key(array $rule): string
     {
@@ -965,6 +1041,11 @@ private function remove_rules_from_existing(array $existingRules, array $removeR
 
     public function build_local_parse_result(string $prompt): array
     {
+        // Local keyword matches only produce additions. Send negations and mixed requests to the AI.
+        $stockExclusion = preg_match('/^(?:rimuovi|non mostrare) (?:i |le )?(?:prodotti|offerte|articoli) [^;\r\n]*(?:stock|quantità|quantita)\s*(?:=|pari a)?\s*(?:0|zero)[.!]?$/iu', trim($prompt));
+        if (!$stockExclusion && preg_match('/\b(?:rimuov\w*|togli\w*|elimin\w*|disattiv\w*|cancell\w*|leva|non\s+(?:aggiung\w*|us\w*|includ\w*|mostr\w*|metter\w*|vogli\w*|inserir\w*)|remove|disable|delete|undo|turn\s+off)\b/iu', $prompt)) {
+            return ['success' => false, 'rules' => [], 'remove_rules' => [], 'summary' => '', 'warnings' => []];
+        }
         $resolvedRule = $this->resolve_product_rule_from_prompt($prompt);
         $rules = $resolvedRule !== null ? [$resolvedRule] : PRTDFT_Rules::parse_prompt($prompt);
         if (empty($rules)) {
@@ -1365,14 +1446,14 @@ private function remove_rules_from_existing(array $existingRules, array $removeR
         $settings['config_prompt'] = $prompt;
         $settings['ai_last_result_json'] = $this->encode_json_string($result, '{}');
 
-        if (!empty($result['success']) && isset($result['rules']) && is_array($result['rules'])) {
+        if ($this->valid_ai_changes($result, $payload['current_rules'] ?? [])) {
             $existingRules = json_decode((string)($settings['rules_json'] ?? '[]'), true);
             if (!is_array($existingRules)) {
                 $existingRules = [];
             }
             $removeRules = isset($result['remove_rules']) && is_array($result['remove_rules']) ? $result['remove_rules'] : [];
             $existingRules = $this->remove_rules_from_existing($existingRules, $removeRules);
-            $mergedRules = $this->merge_rules($existingRules, $result['rules']);
+            $mergedRules = $result['rules'] ? $this->merge_rules($existingRules, $result['rules']) : $existingRules;
             $settings['rules_json'] = $this->encode_json_string($mergedRules, '[]');
             $settings['ai_summary'] = isset($result['summary']) ? trim((string)$result['summary']) : '';
             $settings['ai_warnings_json'] = $this->encode_json_string(isset($result['warnings']) && is_array($result['warnings']) ? $result['warnings'] : [], '[]');
@@ -1419,20 +1500,15 @@ private function remove_rules_from_existing(array $existingRules, array $removeR
         }
         $parsedResult = json_decode($this->input_text(INPUT_POST, 'parsed_result_json'), true);
 
-        if (!is_array($parsedResult) || empty($parsedResult['success']) || !isset($parsedResult['rules']) || !is_array($parsedResult['rules'])) {
-            wp_safe_redirect(admin_url('admin.php?page=prtdev-product-feed-trovaprezzi&prtdft_error=' . rawurlencode('Risposta AI non valida.')));
+        $existingRules = json_decode((string)($settings['rules_json'] ?? '[]'), true);
+        $revision = $this->input_text(INPUT_POST, 'rules_revision');
+        if (!is_array($parsedResult) || !is_array($existingRules) || !$this->valid_ai_changes($parsedResult, $existingRules)
+            || !hash_equals(hash('sha256', (string)($settings['rules_json'] ?? '[]')), $revision)) {
+            wp_safe_redirect(admin_url('admin.php?page=prtdev-product-feed-trovaprezzi&prtdft_error=' . rawurlencode('La proposta non è più applicabile. Genera di nuovo il filtro.')));
             exit;
         }
-
-        $existingRules = json_decode((string) ($settings['rules_json'] ?? '[]'), true);
-        if (!is_array($existingRules)) {
-            $existingRules = [];
-        }
-
-        $removeRules = isset($parsedResult['remove_rules']) && is_array($parsedResult['remove_rules']) ? $parsedResult['remove_rules'] : [];
-        $prunedRules = $this->remove_rules_from_existing($existingRules, $removeRules);
-        $mergedRules = $this->merge_rules($prunedRules, $parsedResult['rules']);
-
+        $prunedRules = $this->remove_rules_from_existing($existingRules, $parsedResult['remove_rules'] ?? []);
+        $mergedRules = $parsedResult['rules'] ? $this->merge_rules($prunedRules, $parsedResult['rules']) : $prunedRules;
         $settings['config_prompt'] = $prompt;
         $settings['rules_json'] = $this->encode_json_string($mergedRules, '[]');
         $settings['ai_summary'] = isset($parsedResult['summary']) ? trim((string) $parsedResult['summary']) : '';
@@ -1668,6 +1744,7 @@ private function remove_rules_from_existing(array $existingRules, array $removeR
                     <form id="prtdft-apply-ai-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="display:none;">
                         <input type="hidden" name="action" value="prtdft_apply_ai_rules">
                         <?php wp_nonce_field('prtdft_apply_ai_rules'); ?>
+                        <input type="hidden" name="rules_revision" value="<?php echo esc_attr(hash('sha256', (string)($settings['rules_json'] ?? '[]'))); ?>">
                         <input type="hidden" name="config_prompt" id="prtdft-apply-prompt" value="<?php echo esc_attr($prompt); ?>">
                         <input type="hidden" name="parsed_result_json" id="prtdft-apply-result" value="">
                     </form>

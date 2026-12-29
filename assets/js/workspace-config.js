@@ -138,11 +138,14 @@
     const yes = document.getElementById('ai-settings-confirm-yes');
     const no = document.getElementById('ai-settings-confirm-no');
     let pending = '';
-    function close() { modal.hidden = true; assistantButton.focus(); }
+    function close() { pending = ''; modal.hidden = true; assistantButton.focus(); }
     assistantButton.addEventListener('click', async function () {
+      if (assistantButton.disabled || !modal.hidden) return;
       if (dirty) { answer.hidden = false; answer.textContent = 'Salva le impostazioni modificate prima di usare l’assistente.'; return; }
       assistantButton.disabled = true; answer.hidden = false; answer.textContent = 'Elaborazione...';
-      try { pending = question.value.trim(); const data = await api('prtdft_workspace_ai', {question: pending});
+      try { const data = await api('prtdft_workspace_ai', {question: question.value.trim()});
+        if (dirty || !data.proposal) throw new Error('Verifica le impostazioni e chiedi una nuova anteprima.');
+        pending = data.proposal;
         answer.textContent = data.summary; document.getElementById('ai-settings-confirm-question').textContent = data.summary;
         modal.hidden = false; no.focus();
       } catch (e) { answer.textContent = e.message; }
@@ -156,8 +159,9 @@
       if (event.key === 'Tab') { event.preventDefault(); (document.activeElement === no ? yes : no).focus(); }
     });
     yes.addEventListener('click', async function () {
+      if (dirty || !pending || yes.disabled) return;
       yes.disabled = true;
-      try { await api('prtdft_workspace_ai', {question: pending, apply: '1'}); window.location.reload(); }
+      try { await api('prtdft_workspace_ai', {proposal: pending, apply: '1'}); window.location.reload(); }
       catch (e) { answer.textContent = e.message; close(); }
       finally { yes.disabled = false; }
     });
