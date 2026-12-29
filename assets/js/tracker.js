@@ -76,15 +76,16 @@
 
   try {
     var expectedSource = String(PRTDFTTracker.utmSource || '').toLowerCase();
+    var legacySource = String(PRTDFTTracker.legacySource || '').toLowerCase();
     var currentSource = String(readParam('utm_source') || '').toLowerCase();
 
-    if (currentSource && currentSource === expectedSource) {
+    if (currentSource && (currentSource === expectedSource || currentSource === legacySource)) {
       setCookie('tpz_last_source', currentSource, 86400);
     } else {
       currentSource = String(getCookie('tpz_last_source') || '').toLowerCase();
     }
 
-    if (!currentSource || currentSource !== expectedSource) return;
+    if (!currentSource || (currentSource !== expectedSource && currentSource !== legacySource)) return;
 
     var baseProductId = parseInt(PRTDFTTracker.productId || 0, 10);
     var variantId = readVariantId();
@@ -101,7 +102,7 @@
       title: PRTDFTTracker.title || '',
       variant_title: PRTDFTTracker.variantTitle || '',
       image: PRTDFTTracker.image || '',
-      utm_source: PRTDFTTracker.utmSource || '',
+      utm_source: currentSource === expectedSource ? PRTDFTTracker.utmSource : PRTDFTTracker.legacySource,
       page_url: window.location.href,
       referrer: document.referrer || '',
       user_agent: navigator.userAgent || ''

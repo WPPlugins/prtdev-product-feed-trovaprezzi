@@ -36,6 +36,7 @@
 
       <div class="form-group">
         <label>Quantità sempre positiva</label>
+        <input type="hidden" name="qty_positive" value="0"/>
         <input type="checkbox" name="qty_positive" value="1" <?php if($qty_positive==1) echo 'checked'; ?>/>
         <small>Se attivo e la quantità è 0, la quantità è forzata a 10.</small>
       </div>
@@ -442,6 +443,7 @@
 
       <div class="form-group">
         <label>Includi campo peso nel feed?</label>
+        <input type="hidden" name="inc_weight_field_feed" value="0"/>
         <input type="checkbox" name="inc_weight_field_feed" value="1"
           <?php if($inc_weight_field_feed==1) echo 'checked'; ?>/>
         <small>Se selezionato, verrà aggiunta la colonna "Peso" nel feed.</small>

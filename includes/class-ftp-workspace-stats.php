@@ -14,7 +14,7 @@ final class PRTDFT_Workspace_Stats
         $settings = get_option('prtdft_settings', []);
         if (($settings['connected'] ?? 'no') !== 'yes') return;
         $source = isset($_COOKIE['tpz_last_source']) ? sanitize_text_field(wp_unslash($_COOKIE['tpz_last_source'])) : '';
-        if ($source !== '' && strcasecmp($source, PRTDFT_Rules::tracking_source($settings)) === 0) {
+        if ($source !== '' && (strcasecmp($source, PRTDFT_Rules::tracking_source($settings)) === 0 || strcasecmp($source, (string)($settings['utm_source'] ?? 'Trovaprezzi')) === 0)) {
             $order->update_meta_data('_prtdft_attribution_source', $source);
         }
     }
@@ -66,7 +66,8 @@ final class PRTDFT_Workspace_Stats
                 if ($source === '') $source = (string)$order->get_meta('_wc_order_attribution_utm_source');
                 $referrer = (string)$order->get_meta('_wc_order_attribution_referrer');
                 $landing = (string)$order->get_meta('_wc_order_attribution_session_entry');
-                $isTpz = self::is_tpz($source, $referrer, $landing, PRTDFT_Rules::tracking_source($settings));
+                $isTpz = self::is_tpz($source, $referrer, $landing, PRTDFT_Rules::tracking_source($settings))
+                    || self::is_tpz($source, $referrer, $landing, (string)($settings['utm_source'] ?? 'Trovaprezzi'));
                 $created = $order->get_date_created();
                 if (!$created) continue;
                 $row = ['id' => $order->get_id(), 'date' => gmdate('Y-m-d', $created->getTimestamp()),

@@ -86,10 +86,30 @@ final class PRTDFT_Settings_Form
     {
         $previousFlags = [];
         foreach ($existing as $r) if (in_array($r['type'] ?? '', ['qty_positive','qty_not_shopify'], true) && (int)($r['value'] ?? 0) > 0) $previousFlags[$r['type']] = (int)$r['value'];
-        $known = array_merge(array_values(self::FLAGS), array_values(self::LISTS), array_values(self::NUMBERS), array_values(self::TABLES),
-            ['disp0', 'exclude_out_of_stock', 'suffix', 'price_range', 'min_price_only', 'max_price_only',
-             'code_interno_sku', 'minsan_sku', 'minsan_source', 'weight_title_format', 'include_weight_field_feed', 'excluded_feed_categories']);
-        $rules = array_values(array_filter($existing, static fn($r) => !in_array((string)($r['type'] ?? ''), $known, true)));
+        $fields = self::values($existing);
+        $groups = [];
+        foreach (self::FLAGS + self::LISTS + self::NUMBERS + self::TABLES as $field => $type) {
+            $groups[$field] = [$type];
+        }
+        $prices = ['price_range', 'min_price_only', 'max_price_only'];
+        $groups += [
+            'disp0' => ['disp0', 'exclude_out_of_stock'], 'suffix' => ['suffix'],
+            'range_price' => $prices, 'min_price' => $prices, 'max_price_user' => $prices,
+            'code_interno' => ['code_interno_sku'], 'minsan' => ['minsan_sku', 'minsan_source'],
+            'type_weight' => ['weight_title_format'], 'div_weight' => ['weight_title_format'],
+            'inc_weight_field_feed' => ['include_weight_field_feed'],
+            'excluded_feed_categories' => ['excluded_feed_categories'],
+        ];
+        $changed = [];
+        foreach ($groups as $field => $types) {
+            if (!isset($input[$field]) || !is_scalar($input[$field])) continue;
+            $value = str_replace("\r\n", "\n", (string)$input[$field]);
+            if (trim($value) === trim((string)$fields[$field])) continue;
+            foreach ($types as $type) $changed[$type] = true;
+        }
+        if (!$changed) return $existing;
+        $input += $fields;
+        $rules = [];
         $text = static function (string $key) use ($input): string {
             return isset($input[$key]) && is_scalar($input[$key]) ? sanitize_text_field((string)$input[$key]) : '';
         };
@@ -134,6 +154,14 @@ final class PRTDFT_Settings_Form
         $excluded = isset($input['excluded_feed_categories']) && is_scalar($input['excluded_feed_categories']) ? sanitize_textarea_field((string)$input['excluded_feed_categories']) : '';
         $values = array_values(array_filter(array_map('trim', preg_split('/\R/u', $excluded) ?: [])));
         if ($values) $add('excluded_feed_categories', ['values' => array_values(array_unique($values))]);
-        return $rules;
+        // Keep untouched rules in their original order, including metadata from earlier versions.
+        $result = [];
+        foreach ($existing as $rule) {
+            if (!isset($changed[$rule['type'] ?? ''])) $result[] = $rule;
+        }
+        foreach ($rules as $rule) {
+            if (isset($changed[$rule['type']])) $result[] = $rule;
+        }
+        return $result;
     }
 }

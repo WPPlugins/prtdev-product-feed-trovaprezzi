@@ -190,10 +190,10 @@ final class PRTDFT_Workspace
         try {
             // Every used field is sanitized by the fixed form schema.
             $input = filter_input_array(INPUT_POST, FILTER_DEFAULT);
-            $input = is_array($input) ? wp_unslash($input) : [];
+            $input = is_array($input) ? $input : [];
             $rules = PRTDFT_Settings_Form::from_post($input, PRTDFT_Rules::get_rules_from_settings($settings));
             $settings['rules_json'] = wp_json_encode($rules, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-            $settings['workspace_fields'] = [];
+            if (!is_array($settings['workspace_fields'] ?? null)) $settings['workspace_fields'] = [];
             foreach (['min_price','max_price_user'] as $field) if (isset($input[$field]) && is_scalar($input[$field])) $settings['workspace_fields'][$field] = sanitize_text_field((string)$input[$field]);
             update_option('prtdft_settings', $settings, false);
             delete_transient('prtdft_dashboard_' . md5((string)($settings['shop_id'] ?? '')));

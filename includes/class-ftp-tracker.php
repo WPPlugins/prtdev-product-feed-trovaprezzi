@@ -57,6 +57,7 @@ class PRTDFT_Tracker
             'endpoint' => trailingslashit($settings['api_base_url'] ?? PRTDFT_Plugin::CORRECT_API_BASE_URL) . 'click.php',
             'shopId' => (string)($settings['shop_id'] ?? ''),
             'utmSource' => PRTDFT_Rules::tracking_source($settings),
+            'legacySource' => (string)($settings['utm_source'] ?? 'Trovaprezzi'),
             'productId' => $baseProductId,
             'variantId' => $variantId,
             'collectionId' => $collectionId,
