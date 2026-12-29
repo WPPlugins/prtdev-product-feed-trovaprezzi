@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Feed per Trovaprezzi
  * Description: Create and manage a WooCommerce product feed for Trovaprezzi with guided rules and optional synchronization to prtdev.com.
- * Version: 1.10.2
+ * Version: 1.10.3
  * Author: PRT
  * Text Domain: prtdev-product-feed-trovaprezzi
  * License: GPLv2 or later
@@ -13,7 +13,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('PRTDFT_PLUGIN_VERSION', '1.10.2');
+define('PRTDFT_PLUGIN_VERSION', '1.10.3');
 define('PRTDFT_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('PRTDFT_PLUGIN_URL', plugin_dir_url(__FILE__));
 

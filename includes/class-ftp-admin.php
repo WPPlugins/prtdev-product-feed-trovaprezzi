@@ -1650,6 +1650,53 @@ private function remove_rules_from_existing(array $existingRules, array $removeR
         <?php
     }
 
+    /**
+     * Mirror the native Plugins screen. Never change its policy or schedule updates.
+     */
+    private function render_update_invitation(): void
+    {
+        if (!current_user_can('update_plugins') || !current_user_can('activate_plugins')
+            || (is_multisite() && !current_user_can('manage_network_plugins'))
+            || !wp_is_auto_update_enabled_for_type('plugin')) {
+            return;
+        }
+
+        $file = PRTDFT_Plugin::PLUGIN_BASENAME;
+        if (in_array($file, (array) get_site_option('auto_update_plugins', []), true)) {
+            return;
+        }
+
+        // WordPress does not offer a toggle until it knows the plugin supports updates.
+        $updates = get_site_transient('update_plugins');
+        $item = $updates->response[$file] ?? $updates->no_update[$file] ?? null;
+        if (!$item) {
+            return;
+        }
+        $payload = (object) wp_parse_args($item, [
+            'id' => $file, 'slug' => 'prtdev-product-feed-trovaprezzi', 'plugin' => $file,
+            'new_version' => '', 'url' => '', 'package' => '', 'icons' => [], 'banners' => [],
+            'banners_rtl' => [], 'tested' => '', 'requires_php' => '', 'compatibility' => new stdClass(),
+        ]);
+        if (null !== wp_is_auto_update_forced_for_item('plugin', null, $payload)) {
+            return;
+        }
+
+        $url = add_query_arg('s', 'prtdev-product-feed-trovaprezzi', self_admin_url('plugins.php'));
+        if (is_multisite()) {
+            $url = add_query_arg('s', 'prtdev-product-feed-trovaprezzi', network_admin_url('plugins.php'));
+        }
+        $key = 'prtdft-update-tip-' . wp_hash(get_current_blog_id() . ':' . get_current_user_id());
+        wp_enqueue_script('prtdft-update-tip', PRTDFT_PLUGIN_URL . 'assets/js/update-tip.js', [], PRTDFT_PLUGIN_VERSION, true);
+        ?>
+        <div id="prtdft-update-tip" class="notice notice-info inline is-dismissible" data-dismiss-key="<?php echo esc_attr($key); ?>">
+            <p>
+                <?php esc_html_e('Per tenere aggiornato Feed per Trovaprezzi, nella pagina Plugin scegli “Abilita gli aggiornamenti automatici” accanto al plugin. Puoi disabilitarli in qualsiasi momento.', 'prtdev-product-feed-trovaprezzi'); ?>
+                <a href="<?php echo esc_url($url); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e('Apri la pagina Plugin', 'prtdev-product-feed-trovaprezzi'); ?><span class="screen-reader-text"> <?php esc_html_e('(si apre in una nuova scheda)', 'prtdev-product-feed-trovaprezzi'); ?></span></a>
+            </p>
+        </div>
+        <?php
+    }
+
     public function render(): void
     {
         if (!current_user_can('manage_woocommerce')) return;
@@ -1662,7 +1709,11 @@ private function remove_rules_from_existing(array $existingRules, array $removeR
         $billingActive = $connected && !empty($billingStatus['success']) && !empty($billingStatus['subscription']['can_generate_feed']);
         $billingNeedsFiscal = $connected && empty($billingStatus['fiscal_profile_completed']);
         $showOnboardingOnly = (!$connected) || $billingNeedsFiscal || !$billingActive;
-        if (!$showOnboardingOnly && !empty($billingStatus['can_configure'])) { PRTDFT_Workspace::render(); return; }
+        if (!$showOnboardingOnly && !empty($billingStatus['can_configure'])) {
+            $this->render_update_invitation();
+            PRTDFT_Workspace::render();
+            return;
+        }
         $prompt = (string)($settings['config_prompt'] ?? '');
         $rules = PRTDFT_Rules::get_rules_from_settings($settings);
         $activeFilters = $this->active_filters_descriptions($rules);
@@ -1670,6 +1721,7 @@ private function remove_rules_from_existing(array $existingRules, array $removeR
         ?>
         <div class="wrap prtdft-admin-wrap">
             <h1>Feed per Trovaprezzi</h1>
+            <?php $this->render_update_invitation(); ?>
             <?php $settingsUpdated = filter_input(INPUT_GET, 'settings-updated', FILTER_DEFAULT, FILTER_REQUIRE_SCALAR); ?>
             <?php if (is_string($settingsUpdated) && $settingsUpdated !== '') : ?><div class="notice notice-success is-dismissible"><p>Impostazioni salvate.</p></div><?php endif; ?>
             <?php $ftpNotice = filter_input(INPUT_GET, 'prtdft_notice', FILTER_DEFAULT, FILTER_REQUIRE_SCALAR); ?>
